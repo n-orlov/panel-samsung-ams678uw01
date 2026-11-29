@@ -1,0 +1,104 @@
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-instantnoodlep.dts	2026-11-29 14:37:04.049995479 +0000
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-instantnoodlep.dts	2026-11-29 14:37:04.064791958 +0000
+@@ -584,8 +584,9 @@
+ 	status = "okay";
+ };
+ 
++/* MDSS needs dispcc for DP alt mode. */
+ &dispcc {
+-       status = "disabled";
++	status = "okay";
+ };
+ 
+ &gmu {
+@@ -605,7 +606,11 @@
+ };
+ 
+ &gpu {
+-	status = "disabled";
++	status = "okay";
++
++	zap-shader {
++		firmware-name = "qcom/sm8250/oneplus/instantnoodlep/a650_zap.mbn";
++	};
+ };
+ 
+ &i2c1 {
+@@ -781,10 +786,62 @@
+                                        remote-endpoint = <&usb_1_dwc3_hs_out>;
+                                };
+                        };
++
++                       port@1 {
++                               reg = <1>;
++
++                               pm8150b_typec_ss_in: endpoint {
++                                       remote-endpoint = <&usb_1_qmpphy_out>;
++                               };
++                       };
++
++                       port@2 {
++                               reg = <2>;
++
++                               pm8150b_typec_sbu_out: endpoint {
++                                       remote-endpoint = <&fsa4480_sbu_in>;
++                               };
++                       };
++               };
++
++               altmodes {
++                       displayport {
++                               svid = /bits/ 16 <0xff01>;
++                               vdo = <0x00001c46>;
++                       };
+                };
+        };
+ };
+ 
++/* FSA4480 SBU/orientation mux on i2c15 @0x42, as on the 8T (stock fsa4480@42 on i2c@884000). */
++&i2c15 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	typec-mux@42 {
++		compatible = "fcs,fsa4480";
++		reg = <0x42>;
++		vcc-supply = <&vreg_bob>;
++		mode-switch;
++		orientation-switch;
++
++		port {
++			fsa4480_sbu_in: endpoint {
++				remote-endpoint = <&pm8150b_typec_sbu_out>;
++			};
++		};
++	};
++};
++
++&mdss_dp {
++	status = "okay";
++};
++
++&mdss_dp_out {
++	data-lanes = <0 1>;
++	remote-endpoint = <&usb_1_qmpphy_dp_in>;
++};
++
+ // downstream uses otg-use_external_boost which do not enable bellow
+ &pm8150b_vbus {
+        regulator-min-microamp = <500000>;
+@@ -923,6 +980,14 @@
+        vdda-pll-supply = <&vreg_l18a_0p92>;
+ };
+ 
++&usb_1_qmpphy_out {
++	remote-endpoint = <&pm8150b_typec_ss_in>;
++};
++
++&usb_1_qmpphy_dp_in {
++	remote-endpoint = <&mdss_dp_out>;
++};
++
+ &usb_2 {
+ 	status = "okay";
+ };
